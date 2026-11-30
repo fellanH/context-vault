@@ -546,6 +546,7 @@ dependencies = [
  "cv-vault",
  "dirs 5.0.1",
  "once_cell",
+ "reqwest",
  "rusqlite",
  "serde_json",
  "tokio",

@@ -86,6 +86,8 @@ pub enum Commands {
     Status,
     /// Diagnose the install: check db/vault paths and engine health.
     Doctor,
+    /// Prompt recall in Claude Code: install adds up to 3 one-line vault hits to each message.
+    Hooks { #[command(subcommand)] command: crate::cli_hooks::HooksCommands },
     /// Manage vaults: vaults.toml on v5, ~/.context-mcp/vaults.json before migrating.
     Vault {
         #[command(subcommand)]

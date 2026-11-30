@@ -80,6 +80,8 @@ CREATE TABLE IF NOT EXISTS hint_log (
     shown_at    TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_hint_log_shown ON hint_log(shown_at);
+-- The hook reads what a session was already shown on every prompt (OPS-527).
+CREATE INDEX IF NOT EXISTS idx_hint_log_session ON hint_log(session_id, entry_id);
 
 CREATE TABLE IF NOT EXISTS access_log (
     id          INTEGER PRIMARY KEY,

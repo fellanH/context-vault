@@ -48,17 +48,27 @@ pub async fn handle_recall(
         ..Default::default()
     };
 
-    let results = engine
+    let mut results = engine
         .hybrid_search(&query, opts)
         .await
         .map_err(|e| e.to_string())?;
+
+    // A session is shown each entry once (OPS-527: 194 entry and session pairs repeated on
+    // 20 Nov while 1 hint in 200 was opened); the next best fills its place.
+    let session = args.get("session_id").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+    if let Some(session) = session {
+        match engine.hints_seen(session).await {
+            Ok(seen) => drop_seen(&mut results, &seen),
+            Err(e) => eprintln!("[context-vault] hint log read: {e:#}"),
+        }
+    }
 
     let hints = super::recall_select::select_hints(results, &super::recall_select::title_words(signal), &area, max_hints);
     if hints.is_empty() {
         return Ok(format!("No hints found for: {}", signal.chars().take(50).collect::<String>()));
     }
 
-    if let Some(session) = args.get("session_id").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+    if let Some(session) = session {
         let ids: Vec<String> = hints.iter().map(|h| h.entry.id.clone()).collect();
         if let Err(e) = engine.log_hints(&ids, session).await {
             eprintln!("[context-vault] hint log: {e:#}");
@@ -98,4 +108,18 @@ fn extract_keywords(signal: &str) -> Vec<String> {
         .into_iter()
         .filter(|w| seen.insert(w.clone()))
         .collect()
+}
+
+/// Drop hits a session was already shown: by id, and by (title, kind), which is how
+/// `select_hints` tells duplicate saves apart, so another copy of a seen hint stays out too.
+fn drop_seen(results: &mut Vec<crate::engine::ScoredEntry>, seen: &[cv_engine::access::SeenHint]) {
+    if seen.is_empty() {
+        return;
+    }
+    let ids: std::collections::HashSet<&str> = seen.iter().map(|s| s.id.as_str()).collect();
+    let titles: std::collections::HashSet<(Option<&str>, &str)> = seen
+        .iter()
+        .filter_map(|s| s.kind.as_deref().map(|k| (s.title.as_deref(), k)))
+        .collect();
+    results.retain(|r| !ids.contains(r.entry.id.as_str()) && !titles.contains(&(r.entry.title.as_deref(), r.entry.kind.as_str())));
 }

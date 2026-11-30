@@ -15,6 +15,11 @@ mod cmd_move;
 mod cmd_session_end;
 mod cmd_session_backfill;
 mod cmd_recall_hint;
+mod hosted_recall;
+mod cmd_hooks;
+mod cli_hooks;
+mod claude_settings;
+mod recall_seen;
 mod cmd_recall_situation;
 mod session_repo_log;
 mod repo_visibility;
@@ -82,6 +87,10 @@ async fn dispatch(cmd: Commands) -> Result<()> {
         Commands::Status => engine_cmd::run_status().await,
         Commands::Doctor => engine_cmd::run_doctor().await,
         Commands::Vault { command } => cmd_vault::run(command),
+        Commands::Hooks { command } => match command {
+            cli_hooks::HooksCommands::Install { key_stdin } => cmd_hooks::run_install(key_stdin),
+            cli_hooks::HooksCommands::Uninstall => cmd_hooks::run_uninstall(),
+        },
         Commands::Schema { command } => match command {
             SchemaCommands::Init => cmd_schema::run_schema_init(),
             SchemaCommands::Show => cmd_schema::run_schema_show(),

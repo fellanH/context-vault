@@ -1,76 +1,29 @@
-# Claude Code Plugin
+# Claude Code: the Context Vault plugin
 
-Context Vault integrates with Claude Code via a `UserPromptSubmit` hook. On every prompt, it searches your vault for relevant entries and injects them as a `<context-vault>` XML block that Claude receives alongside your message.
+The plugin connects Claude Code to your hosted vault (app.context-vault.com) and adds prompt recall: each message you send is matched against your vault, and up to three entries it is plainly about are added beside it, one line each with the id to open them by. When nothing fits, nothing is added. There is no API key to make or store; it uses the sign-in you give the vault's MCP server.
 
 ## Install
 
-```bash
-context-vault hooks install
+```
+/plugin marketplace add fellanH/context-vault
+/plugin install context-vault@context-vault
 ```
 
-Or using the alias:
+Then sign in once: open `/mcp`, pick `plugin:context-vault:context-vault`, and sign in to Context Vault in the browser. Until you do, the recall hook has nothing to ask and each message carries a small hook notice; Claude Code also shows a startup notice for a server that needs sign-in.
 
-```bash
-context-vault claude install
+## What Claude sees
+
+```
+From your Context Vault (entries that may bear on this message; open one with get_entry and its id):
+- Staging deploys: the watchdog and its runbook (insight, 01J9Z3EXAMPLE0000000000000)
 ```
 
-Both commands write a `UserPromptSubmit` hook to `~/.claude/settings.json`:
+## How it decides
 
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "context-vault recall",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+The hook calls the vault's `recall` tool with your message. The vault drops filler and instructions ("go", "looks good, ship it", "read", "fix"), skips session logs and raw collector output, and scores each entry by the share of the message's words it holds, rare words weighing more and the title counting half. A question inside a longer message is also scored on its own, so wrapper words do not drown it. An entry is returned only above the vault's own cutoff, with two of the message's words in its title or one rare name ("docs.example.com"). An empty answer means say nothing.
 
-The install command also offers an optional `SessionEnd` flush hook that confirms vault health at the end of each session. Pass `--flush` to accept without prompting.
+Each entry is shown at most once per Claude Code session. The hook waits at most 3 s and never blocks a message: on a timeout or an error the message goes on without hints.
 
-## Uninstall
+## Turn it off
 
-```bash
-context-vault hooks uninstall
-```
-
-Or:
-
-```bash
-context-vault claude uninstall
-```
-
-Removes the `UserPromptSubmit` recall hook and any `SessionEnd` flush hook.
-
-## How injection works
-
-`context-vault recall` reads the Claude Code hook payload from stdin, extracts the user prompt, runs a hybrid search (FTS + semantic embeddings) against the vault, and writes a `<context-vault>` block to stdout:
-
-```xml
-<context-vault>
-<entry kind="insight" tags="react,hooks">
-Body text truncated to 400 characters per entry...
-</entry>
-<entry kind="decision" tags="architecture">
-...
-</entry>
-</context-vault>
-```
-
-Up to 5 entries are returned. Total injected output is capped at 2000 characters.
-
-## Design decisions
-
-- **Read-only injection**: The hook only reads from the vault. Writing is explicit via the `save_context` MCP tool.
-- **Vault is source of truth**: No sync with `~/.claude/memory`. The vault and CLAUDE.md memory serve different purposes.
-- **Opt-in**: The hook is never installed automatically. Run `context-vault hooks install` to enable.
-- **Conflict-safe**: Install is append-only and detects duplicates. Existing hooks are never overwritten.
-- **Silent on failure**: `context-vault recall` catches all errors and exits cleanly to never interrupt Claude Code.
+`/plugin disable context-vault@context-vault` (or uninstall). The vault's other tools go with it.

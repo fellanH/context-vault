@@ -43,6 +43,16 @@ async fn try_recall() -> Result<Option<(String, String)>> {
         return Ok(None);
     }
 
+    // A hosted vault, when one is set, is the vault to ask (hosted is the standard; the
+    // local engine stays for installs without a key).
+    if let Some(hosted) = crate::hosted_recall::configured() {
+        let hints = crate::hosted_recall::fetch(&hosted, &prompt).await?;
+        let session = v.get("session_id").and_then(|s| s.as_str());
+        let dir = crate::hosted_recall::data_dir();
+        let fresh = crate::recall_seen::unseen(hints, dir.as_deref(), session);
+        return Ok((!fresh.is_empty()).then(|| ("UserPromptSubmit".to_string(), crate::hosted_recall::format_hints(&fresh))));
+    }
+
     // Scope hints to the project the session is running in — without this, any
     // session recalls every other project's vault content (observed as what looked
     // like a prompt-injection: an unrelated session being handed another project's

@@ -1,0 +1,8 @@
+{
+  "name": "context-vault",
+  "version": "0.1.0",
+  "description": "Your Context Vault in Claude Code: the hosted vault's tools, and up to three entries a message is plainly about added beside it, with the id to open them by.",
+  "author": { "name": "Context Vault" },
+  "homepage": "https://context-vault.com",
+  "license": "MIT"
+}

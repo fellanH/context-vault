@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "context-vault": { "type": "http", "url": "https://api.context-vault.com/mcp" }
+  }
+}

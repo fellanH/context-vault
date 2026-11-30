@@ -1,0 +1,22 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:context-vault:context-vault",
+            "tool": "recall",
+            "input": {
+              "prompt": "${prompt}",
+              "session_id": "${session_id}",
+              "hook_event": "UserPromptSubmit"
+            },
+            "timeout": 3,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ]
+  }
+}

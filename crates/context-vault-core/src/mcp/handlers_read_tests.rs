@@ -101,3 +101,24 @@ async fn hints_shown_and_reads_are_logged() {
     let shown: i64 = db.query_row("SELECT count(*) FROM hint_log", [], |r| r.get(0)).unwrap();
     assert_eq!((shown, opened), (1, 1));
 }
+
+/// OPS-527: a session is shown an entry once; another session sees it again.
+#[tokio::test]
+async fn a_session_is_shown_each_hint_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let engine = engine(&tmp).await;
+    handle_save_context(engine.clone(), &json!({"kind": "insight", "title": "Widget launch plan", "body": "widget launch notes"})).await.unwrap();
+    let ask = |s: &'static str| crate::mcp::recall_in(engine.clone(), "widget launch plan for today", None, None, Some(s), 1);
+    assert!(ask("s-1").await.unwrap().contains("**Widget launch plan**"));
+    // the same title saved again under another id is the same hint, and stays out
+    handle_save_context(engine.clone(), &json!({"kind": "insight", "title": "Widget launch plan", "body": "widget launch notes, saved twice"})).await.unwrap();
+    assert!(ask("s-1").await.unwrap().starts_with("No hints found"));
+    // the next best fills the freed place
+    handle_save_context(engine.clone(), &json!({"kind": "insight", "title": "Widget launch checklist", "body": "widget launch steps"})).await.unwrap();
+    let next = ask("s-1").await.unwrap();
+    assert!(next.contains("**Widget launch checklist**") && !next.contains("**Widget launch plan**"), "{next}");
+    assert!(ask("s-2").await.unwrap().contains("**Widget launch plan**"));
+    let db = rusqlite::Connection::open(tmp.path().join("vault.db")).unwrap();
+    let repeats: i64 = db.query_row("SELECT count(*) FROM (SELECT 1 FROM hint_log GROUP BY session_id, entry_id HAVING count(*) > 1)", [], |r| r.get(0)).unwrap();
+    assert_eq!(repeats, 0);
+}
