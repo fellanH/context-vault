@@ -1,0 +1,17 @@
+name: Plugins
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/**', '.claude-plugin/**', '.github/scripts/check-plugins.mjs', '.github/workflows/plugins.yml', '.node-version']
+  pull_request:
+    paths: ['plugins/**', '.claude-plugin/**', '.github/scripts/check-plugins.mjs', '.github/workflows/plugins.yml', '.node-version']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: node .github/scripts/check-plugins.mjs
