@@ -40,7 +40,11 @@ Then, in a fresh session, ask "what is our staging bucket called?". Browse and e
 
 ## This repository
 
+This repository is the home of the Context Vault plugins. They are edited here directly.
+
 - `plugins/context-vault/` and `.claude-plugin/marketplace.json`: the Claude Code plugin (the hosted MCP server plus the prompt-recall hook).
-- `crates/` and `packages/`: the source of the original local engine. It is no longer offered as an install; Context Vault is the hosted vault.
+- `plugins/context-vault-openai/`: a portable plugin package for ChatGPT and Codex (beta, not yet listed in a directory). See its README.
+- `.github/scripts/check-plugins.mjs`: checks (run it with `node .github/scripts/check-plugins.mjs`) that the plugin JSON parses and the recall hook calls `recall` with the prompt and the session id.
+- `crates/` and `packages/`: the source of the original local engine. It is retired and no longer offered as an install; Context Vault is the hosted vault.
 
 Issues and ideas: [GitHub issues](https://github.com/fellanH/context-vault/issues).

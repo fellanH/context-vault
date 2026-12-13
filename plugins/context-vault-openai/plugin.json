@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "context-vault",
+  "version": "0.1.0",
+  "description": "Search your personal knowledge vault and save memories you explicitly request.",
+  "author": { "name": "Context Vault", "url": "https://context-vault.com" },
+  "homepage": "https://context-vault.com",
+  "keywords": ["memory", "knowledge", "context", "mcp"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md",
+      "interface": {
+        "displayName": "Context Vault",
+        "shortDescription": "Find prior decisions and save useful memories.",
+        "longDescription": "Search personal vault records with sources and freshness, open supporting evidence, and create or update memories on request. Encrypted and team vaults are unavailable in this beta.",
+        "developerName": "Context Vault",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://context-vault.com",
+        "defaultPrompt": ["Find the decisions about my current project.", "Save this decision in my personal vault."],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}
